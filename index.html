@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSSS — Unified Process Manager Spec</title>
+<style>
+  :root{
+    --navy:#1e2a47;
+    --navy-2:#243458;
+    --purple:#6653c4;
+    --purple-light:#8b7fd6;
+    --blue:#3b6fd4;
+    --blue-chip:#3b6fd4;
+    --green:#4caf7d;
+    --amber:#e8a33d;
+    --red:#e05252;
+    --bg:#eef1f6;
+    --card:#ffffff;
+    --text:#28324a;
+    --text-soft:#6b7590;
+    --border:#e2e6ee;
+    --shadow:0 1px 3px rgba(30,42,71,.08), 0 4px 14px rgba(30,42,71,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;}
+
+  /* ===== Spec banner ===== */
+  .spec-banner{background:#12172a;color:#cdd4e8;font-size:13px;line-height:1.55;border-bottom:1px solid #2c3554;}
+  .sb-inner{max-width:1100px;margin:0 auto;padding:10px 24px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;}
+  .sb-inner strong{color:#8fd4ae;letter-spacing:.6px;font-size:12px;white-space:nowrap;}
+  .sb-inner span{flex:1;min-width:280px;}
+
+  /* ===== Top bar ===== */
+  .topbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:20px;padding:0 24px;height:60px;position:sticky;top:0;z-index:40;}
+  .topbar .burger{font-size:22px;cursor:pointer;opacity:.9}
+  .topbar .logo{font-weight:800;font-size:22px;letter-spacing:.5px;}
+  .topbar .search{flex:0 1 300px;background:rgba(255,255,255,.12);border-radius:8px;padding:8px 14px;color:rgba(255,255,255,.6);font-size:14px;}
+  .topbar .spacer{flex:1}
+  .topbar .icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;opacity:.9}
+  .topbar .icon:hover{background:rgba(255,255,255,.12)}
+  .badge-dot{position:relative}
+  .badge-dot::after{content:"7";position:absolute;top:-2px;right:-4px;background:#e05252;color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:1px 5px;}
+
+  /* ===== Layout ===== */
+  .layout{display:flex;min-height:calc(100vh - 60px);}
+  .sidebar{width:288px;background:#fbfcfe;border-right:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column;}
+  .profile{display:flex;gap:14px;align-items:center;padding:22px 20px;background:#f2f4f9;}
+  .avatar{width:52px;height:52px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;}
+  .profile .name{font-weight:700;font-size:15px;}
+  .profile .org{color:var(--purple);font-size:13px;margin-top:2px;}
+  .nav{padding:10px 0;flex:1}
+  .nav a{display:flex;align-items:center;gap:14px;padding:12px 22px;color:var(--text);text-decoration:none;font-size:15px;}
+  .nav a .ni{width:20px;text-align:center;opacity:.65;font-size:16px}
+  .nav a:hover{background:#f0f2f8}
+  .nav a.active{background:#eceef6;font-weight:700;border-right:3px solid var(--navy);}
+  .nav .cnt{background:#e05252;color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px;}
+  .sidebar .version{padding:16px 22px;color:var(--text-soft);font-size:12px;border-top:1px solid var(--border);}
+
+  .main{flex:1;padding:28px 34px 60px;min-width:0;}
+  .crumbs{font-size:14px;color:var(--text-soft);margin-bottom:8px;}
+  .crumbs .link{color:var(--purple);cursor:pointer;}
+  .crumbs .sep{margin:0 6px;color:#b6bccc}
+  .page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;}
+  h1{font-size:32px;font-weight:800;letter-spacing:-.3px;}
+  .page-head .sub{color:var(--text-soft);margin-top:6px;font-size:14.5px}
+
+  /* ===== Buttons ===== */
+  .btn{border:none;border-radius:8px;padding:10px 18px;font-size:14.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-family:inherit;}
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-primary:hover{background:var(--navy-2)}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid transparent;}
+  .btn-ghost:hover{background:#e9ecf3}
+  .btn-outline{background:#fff;color:var(--text);border:1px solid #cdd3df;}
+  .btn-outline:hover{background:#f4f6fa}
+  .btn-danger-outline{background:#fff;color:var(--red);border:1px solid #f0b9b9;}
+  .btn-danger-outline:hover{background:#fdf3f3}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+  /* ===== Cards ===== */
+  .card{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:24px;margin-bottom:26px;}
+  .card h2{font-size:20px;font-weight:700;margin-bottom:18px;}
+
+  .fld{position:relative;margin-bottom:6px;}
+  .fld label{position:absolute;top:-8px;left:12px;background:#fff;padding:0 5px;font-size:12px;color:var(--text-soft);}
+  .fld input,.fld textarea,.fld select{width:100%;border:1px solid #c8cedb;border-radius:8px;padding:13px 14px;font-size:15px;font-family:inherit;color:var(--text);background:#fff;}
+  .fld input:focus,.fld textarea:focus,.fld select:focus{outline:2px solid var(--navy);outline-offset:-1px;}
+  .hint{font-size:12.5px;color:var(--text-soft);margin-top:6px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  @media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+
+  /* ===== Flow ===== */
+  .flow-head{display:flex;align-items:center;justify-content:space-between;margin:6px 0 14px;}
+  .flow-head h2{font-size:21px;font-weight:700;}
+  .flow-head .tip{color:var(--purple);font-size:13.5px;}
+  .flow{display:flex;flex-direction:column;align-items:center;}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;letter-spacing:.4px;color:#fff;padding:7px 16px;border-radius:16px;}
+  .pill.start{background:var(--green);}
+  .pill.end{background:#2b3245;}
+  .connector{width:2px;height:26px;background:#c9cfdc;position:relative;}
+  .connector::after{content:"";position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top-color:#c9cfdc;}
+
+  .step-card{width:min(660px,100%);background:#fff;border-radius:10px;box-shadow:var(--shadow);border-left:4px solid var(--blue);padding:14px 18px;position:relative;}
+  .step-row{display:flex;align-items:center;gap:12px;}
+  .step-num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .step-name{font-weight:700;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .step-actions{display:flex;align-items:center;gap:4px;}
+  .ic-btn{width:32px;height:32px;border:none;background:transparent;border-radius:7px;cursor:pointer;font-size:15px;color:#8a93a8;display:flex;align-items:center;justify-content:center;}
+  .ic-btn:hover{background:#eef1f7;color:var(--text)}
+  .ic-btn.edit:hover{color:var(--blue)}
+  .ic-btn.del{color:#d66}
+  .ic-btn.del:hover{background:#fbeeee;color:var(--red)}
+  .ic-btn[disabled]{opacity:.35;cursor:default;background:none;}
+  .step-meta{display:flex;gap:8px;margin:9px 0 2px 38px;flex-wrap:wrap;align-items:center;}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #b9cdf1;color:var(--blue);background:#f4f8ff;font-size:13px;border-radius:14px;padding:3.5px 12px;cursor:pointer;}
+  .chip:hover{background:#e8f0fe}
+  .chip .ci{font-size:13px}
+  .chip-status{border-radius:12px;font-size:12px;font-weight:700;padding:3px 11px;}
+  .chip-status.live{background:#4caf7d;color:#fff;border:none;display:inline-flex;align-items:center;gap:6px;}
+  .chip-status.live::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;}
+
+  .add-step-btn{margin:2px 0;border:1.5px dashed #98a1b5;background:#fff;color:var(--text);font-weight:600;font-size:14.5px;border-radius:9px;padding:10px 22px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;}
+  .add-step-btn:hover{border-color:var(--navy);background:#f6f8fc;}
+
+  .info-strip{display:flex;gap:10px;align-items:center;background:#eef4fd;border-radius:8px;padding:13px 16px;color:#3b5aa0;font-size:14.5px;}
+
+  .rules-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .rules-head h2{margin:0;}
+  .rule-line{border:1px solid var(--border);border-radius:8px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;}
+  .tag{background:var(--blue);color:#fff;border-radius:14px;font-size:13px;font-weight:600;padding:4px 13px;}
+
+  /* ===== Modal ===== */
+  .overlay{position:fixed;inset:0;background:rgba(24,32,54,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:34px 20px;overflow-y:auto;}
+  .overlay.open{display:flex;}
+  .modal{background:#f2f4f8;border-radius:14px;width:min(1060px,100%);box-shadow:0 20px 60px rgba(10,16,30,.35);display:flex;flex-direction:column;max-height:calc(100vh - 68px);}
+  .modal-head{background:#fff;border-radius:14px 14px 0 0;border-bottom:1px solid var(--border);padding:18px 26px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5;}
+  .modal-head .mh-icon{width:40px;height:40px;border-radius:9px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+  .modal-head .mh-titles{flex:1;min-width:0;}
+  .modal-head h3{font-size:19px;font-weight:800;}
+  .modal-head .mh-sub{font-size:13px;color:var(--text-soft);margin-top:2px;}
+  .modal-body{padding:24px 26px;overflow-y:auto;}
+  .modal-foot{background:#fff;border-top:1px solid var(--border);border-radius:0 0 14px 14px;padding:14px 26px;display:flex;justify-content:flex-end;gap:12px;position:sticky;bottom:0;}
+
+  .m-card{background:#fff;border-radius:11px;box-shadow:var(--shadow);padding:20px 22px;margin-bottom:20px;}
+  .m-card h4{font-size:16.5px;font-weight:700;margin-bottom:16px;}
+
+  .group-card{background:#fff;border-radius:11px;box-shadow:var(--shadow);padding:18px 22px;margin-bottom:18px;}
+  .group-head{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+  .drag{color:#a6adc0;cursor:grab;font-size:15px;letter-spacing:-2px;}
+  .group-title{flex:1;border:none;border-bottom:1px solid #d5dae4;font-size:17px;font-weight:700;padding:6px 2px;font-family:inherit;color:var(--text);background:transparent;min-width:0;}
+  .group-title:focus{outline:none;border-bottom:2px solid var(--navy);}
+  .group-head .ic-btn{flex-shrink:0}
+
+  table.fields{width:100%;border-collapse:collapse;margin-top:6px;}
+  table.fields th{text-align:left;font-size:13.5px;font-weight:700;color:var(--text);padding:8px 10px 8px 2px;border-bottom:1px solid var(--border);}
+  table.fields td{padding:10px 10px 10px 2px;border-bottom:1px solid #f0f2f7;vertical-align:middle;}
+  table.fields tr:last-child td{border-bottom:none;}
+  .cell-input{width:100%;border:none;border-bottom:1px solid #d5dae4;padding:6px 2px;font-size:14.5px;font-family:inherit;color:var(--text);background:transparent;}
+  .cell-input:focus{outline:none;border-bottom:2px solid var(--navy);}
+  .cell-select{border:none;border-bottom:1px solid #d5dae4;padding:6px 2px;font-size:14.5px;font-family:inherit;color:var(--text);background:transparent;cursor:pointer;max-width:130px;}
+  .cell-select:focus{outline:none;}
+  input[type=checkbox]{width:17px;height:17px;accent-color:var(--navy);cursor:pointer;}
+
+  .add-group-btn{width:100%;border:1px solid #cdd3df;background:#fff;border-radius:9px;padding:12px;font-size:15px;font-weight:600;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:24px;font-family:inherit;}
+  .add-group-btn:hover{background:#f4f6fa;border-color:var(--navy);}
+  .add-group-btn .plus{width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center;}
+
+  .preview-title{font-size:20px;font-weight:800;margin:6px 0 14px;}
+  .pv-group{background:#fff;border-radius:11px;box-shadow:var(--shadow);padding:20px 22px;margin-bottom:16px;}
+  .pv-group h5{font-size:17px;font-weight:700;margin-bottom:14px;}
+  .pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .pv-field{position:relative;}
+  .pv-field.full{grid-column:1 / -1;}
+  .pv-field input,.pv-field select,.pv-field textarea{width:100%;border:1px solid #c8cedb;border-radius:8px;padding:12px 13px;font-size:15px;font-family:inherit;color:var(--text-soft);background:#fff;}
+  .pv-field .req{color:var(--red)}
+  .pv-toggle{display:inline-flex;align-items:center;gap:10px;color:var(--text-soft);font-size:15px;padding:6px 0;}
+  .pv-toggle .track{width:40px;height:22px;border-radius:12px;background:#cdd3df;position:relative;}
+  .pv-toggle .track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;}
+  .pv-file{border:1.5px dashed #b9c0cf;border-radius:8px;padding:16px;color:var(--text-soft);text-align:center;font-size:14px;}
+  .pv-empty{color:var(--text-soft);font-size:14.5px;background:#fff;border-radius:11px;box-shadow:var(--shadow);padding:22px;text-align:center;}
+
+  /* options sub-modal */
+  .overlay.inner{z-index:120;background:rgba(24,32,54,.45);}
+  .sm-modal{background:#fff;border-radius:12px;width:min(640px,100%);box-shadow:0 18px 50px rgba(10,16,30,.35);padding:26px 28px;margin-top:6vh;}
+  .sm-modal h3{font-size:19px;font-weight:800;margin-bottom:20px;}
+  .radio-row{display:flex;gap:28px;margin-bottom:18px;}
+  .radio-row label{display:flex;gap:9px;align-items:center;font-size:15.5px;cursor:pointer;}
+  .radio-row input{accent-color:var(--navy);width:17px;height:17px;}
+  .opt-note{color:var(--purple);font-size:14px;}
+  .opt-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;}
+  table.opts{width:100%;border-collapse:collapse;margin-bottom:8px;}
+  table.opts th{text-align:left;font-size:13.5px;font-weight:700;padding:8px 8px 8px 2px;border-bottom:1px solid var(--border);}
+  table.opts td{padding:8px 8px 8px 2px;border-bottom:1px solid #f0f2f7;}
+  .sm-foot{display:flex;justify-content:flex-end;gap:12px;margin-top:18px;}
+
+  /* toast */
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:12px 22px;border-radius:9px;font-size:14.5px;box-shadow:0 8px 24px rgba(10,16,30,.3);opacity:0;pointer-events:none;transition:all .25s;z-index:200;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .mock-note{position:fixed;bottom:0;right:0;background:#e8a33d;color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-top-left-radius:8px;z-index:300;letter-spacing:.5px;}
+</style>
+</head>
+<body>
+
+<div class="spec-banner">
+  <div class="sb-inner">
+    <strong>SPEC · Unified Process Manager</strong>
+    <span>Step Form Creator is merged into the Process Manager: each step's form (activities + fields) is built in a modal opened from the step itself. No separate form library, no publish state — steps are live on save (new assignments only), and field keys are internal. Fully interactive: click a step's ✏️ or “Add Step”.</span>
+  </div>
+</div>
+
+<div class="topbar">
+  <span class="burger">☰</span>
+  <span class="logo">BOSSS</span>
+  <div class="search">🔍&nbsp; Search...</div>
+  <div class="spacer"></div>
+  <div class="icon">🌙</div>
+  <div class="icon badge-dot">🔔</div>
+  <div class="icon">👤</div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="profile">
+      <div class="avatar">DA</div>
+      <div>
+        <div class="name">Demo Admin</div>
+        <div class="org">Demo Financial Planning</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a><span class="ni">▦</span> Dashboard</a>
+      <a><span class="ni">👥</span> Clients</a>
+      <a><span class="ni">💬</span> Inbox</a>
+      <a><span class="ni">⧉</span> Processes <span class="cnt">2</span></a>
+      <a><span class="ni">▤</span> Task Board <span class="cnt">7</span></a>
+      <a><span class="ni">▦</span> Task Dashboard</a>
+      <a><span class="ni">☰</span> Task Details</a>
+      <a><span class="ni">🛡</span> FICA Compliance</a>
+      <a><span class="ni">📅</span> Calendar</a>
+      <a class="active"><span class="ni">⚙</span> Admin</a>
+      <a><span class="ni">📊</span> Reports</a>
+    </nav>
+    <div class="version">BOSSS v1.0</div>
+  </aside>
+
+  <main class="main">
+    <div class="crumbs"><span class="link">Dashboard</span><span class="sep">›</span><span class="link">Processes</span><span class="sep">›</span>Client intake</div>
+
+    <div class="page-head">
+      <div>
+        <h1>Process: Client intake</h1>
+        <div class="sub">Steps and their forms are now built in one place — click any step to open the step builder.</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <button class="btn btn-danger-outline">🗑&nbsp; Delete Process</button>
+        <button class="btn btn-ghost">←&nbsp; Back</button>
+        <button class="btn btn-primary" onclick="toast('Process saved')">Save Process</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Process Details</h2>
+      <div class="grid-2">
+        <div class="fld"><label>Process Name*</label><input value="Client intake"></div>
+        <div class="fld"><label>Description</label><input value="Client intake"></div>
+      </div>
+      <div class="grid-2" style="margin-top:18px;">
+        <div>
+          <div class="fld"><label>Max allowed duration for this process (days)</label><input type="number" value="30"></div>
+          <div class="hint">Used by Overdue Processes report once an assignment exceeds this duration.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-head">
+      <h2>Workflow Steps (<span id="stepCount">0</span>)</h2>
+      <span class="tip">Use arrows to reorder steps · click a step to edit its form</span>
+    </div>
+
+    <div class="flow" id="flow"></div>
+
+    <div class="card" style="margin-top:30px;">
+      <div class="rules-head">
+        <h2>Automation Rules</h2>
+        <button class="btn btn-outline">＋&nbsp; Add Rule</button>
+      </div>
+      <div class="info-strip">ⓘ&nbsp; No automation rules configured. Add a rule to automate actions when process events occur.</div>
+    </div>
+
+    <div class="card">
+      <div class="rules-head">
+        <h2>Deadline Rules</h2>
+        <button class="btn btn-outline">＋&nbsp; Add Rule</button>
+      </div>
+      <div class="rule-line">
+        <span class="tag">30 days</span>
+        <button class="ic-btn del">🗑</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ============ STEP BUILDER MODAL (embedded Step Form Creator) ============ -->
+<div class="overlay" id="stepOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="mh-icon">📝</div>
+      <div class="mh-titles">
+        <h3 id="modalTitle">Edit Step</h3>
+        <div class="mh-sub">Step form builder — define the activities (field groups) and fields captured at this step. Changes go live the moment you save.</div>
+      </div>
+      <span class="chip-status live">Live on save</span>
+    </div>
+
+    <div class="modal-body" id="modalBody">
+      <div class="info-strip" style="margin-bottom:20px;display:block;">ⓘ&nbsp; Saved changes apply to <strong>new step assignments only</strong> — clients already busy with this step continue on the version they started with.</div>
+      <div class="m-card">
+        <h4>Step Details</h4>
+        <div class="grid-2">
+          <div class="fld"><label>Step Name*</label><input id="mStepName" placeholder=" "></div>
+          <div class="fld"><label>Description</label><input id="mStepDesc" placeholder=" "></div>
+        </div>
+      </div>
+
+      <div id="groupsWrap"></div>
+
+      <button class="add-group-btn" onclick="addGroup()"><span class="plus">＋</span> Add Field Group</button>
+
+      <div class="preview-title">Preview</div>
+      <div id="previewWrap"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStep()">Save Step</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FIELD OPTIONS SUB-MODAL ============ -->
+<div class="overlay inner" id="optOverlay">
+  <div class="sm-modal">
+    <h3 id="optTitle">Field Options</h3>
+    <div class="radio-row">
+      <label><input type="radio" name="optMode" value="inline" checked onchange="renderOptions()"> Define inline</label>
+      <label><input type="radio" name="optMode" value="list" onchange="renderOptions()"> Use existing list</label>
+    </div>
+    <div id="optInline">
+      <div class="opt-head">
+        <span class="opt-note">Add the values users will see in the dropdown.</span>
+        <button class="btn btn-outline" onclick="addOption()">＋&nbsp; Add Option</button>
+      </div>
+      <table class="opts">
+        <thead><tr><th>Value</th><th>Label</th><th style="width:70px;">Default</th><th style="width:40px;"></th></tr></thead>
+        <tbody id="optRows"></tbody>
+      </table>
+    </div>
+    <div id="optList" style="display:none;">
+      <div class="fld" style="margin-top:6px;"><label>Dropdown list</label>
+        <select>
+          <option>Legal matter types</option>
+          <option>Provinces (ZA)</option>
+          <option>Fee structures</option>
+        </select>
+      </div>
+      <div class="hint">Reusable value sets are managed under Admin → Dropdown Lists.</div>
+    </div>
+    <div class="sm-foot">
+      <button class="btn btn-outline" onclick="closeOptions(false)">Cancel</button>
+      <button class="btn btn-primary" onclick="closeOptions(true)">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="mock-note">MOCKUP — unified process manager concept</div>
+
+<script>
+/* ---------------- data model ---------------- */
+const FIELD_TYPES = ["Text","Text Area","Number","Email","Phone","Date","Dropdown","Radio","Checkbox","Toggle","Currency","Percentage","File Upload","Signature","Link","Decimal"];
+const OPTION_TYPES = ["Dropdown","Radio"];
+
+let steps = [
+  { name:"Initial enquiry", desc:"Capture the first contact with the prospective client",
+    groups:[
+      { title:"Record legal matter type", fields:[ {label:"Matter option", key:"group_1_field_1", type:"Dropdown", required:false, span:"Full", options:[{v:"Option A",l:"Option A",d:false},{v:"Option B",l:"Option B",d:false}]} ]},
+      { title:"Schedule consultation", fields:[ {label:"Date", key:"group_2_field_1", type:"Date", required:false, span:"Full", options:[]} ]},
+      { title:"Assign attorney", fields:[ {label:"Attorney name", key:"group_3_field_1", type:"Text", required:false, span:"Full", options:[]} ]}
+    ]},
+  { name:"Consultation", desc:"First consultation with the client",
+    groups:[ { title:"Consultation notes", fields:[ {label:"Notes", key:"group_1_field_1", type:"Text Area", required:false, span:"Full", options:[]} ]} ]},
+  { name:"Conflict check", desc:"Verify no conflict of interest exists",
+    groups:[ { title:"Conflict check", fields:[ {label:"Conflict found", key:"group_1_field_1", type:"Toggle", required:true, span:"Full", options:[]} ]} ]},
+  { name:"Engagement and Quotation", desc:"Issue engagement letter and quotation",
+    groups:[ { title:"Engagement", fields:[ {label:"Quotation amount", key:"group_1_field_1", type:"Currency", required:true, span:"Half", options:[]}, {label:"Engagement letter", key:"group_1_field_2", type:"File Upload", required:false, span:"Half", options:[]} ]} ]},
+  { name:"Matter Creation", desc:"Open the matter in the system",
+    groups:[ { title:"Matter details", fields:[ {label:"Matter reference", key:"group_1_field_1", type:"Text", required:true, span:"Full", options:[]} ]} ]}
+];
+
+let editIndex = null;   // null = closed, -1 = new step, >=0 = editing
+let work = null;        // working copy while modal is open
+let optCtx = null;      // {g, f} for options sub-modal
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600); }
+function fieldsCount(s){ return s.groups.reduce((n,g)=>n+g.fields.length,0); }
+
+/* ---------------- flow rendering ---------------- */
+function renderFlow(){
+  $("stepCount").textContent = steps.length;
+  let h = `<span class="pill start">▶ START</span><div class="connector"></div>`;
+  steps.forEach((s,i)=>{
+    h += `
+    <div class="step-card">
+      <div class="step-row">
+        <span class="step-num">${i+1}</span>
+        <span class="step-name">${esc(s.name)}</span>
+        <span class="step-actions">
+          <button class="ic-btn" title="Move up" ${i===0?"disabled":""} onclick="moveStep(${i},-1)">↑</button>
+          <button class="ic-btn" title="Move down" ${i===steps.length-1?"disabled":""} onclick="moveStep(${i},1)">↓</button>
+          <button class="ic-btn edit" title="Edit step form" onclick="openModal(${i})">✏️</button>
+          <button class="ic-btn del" title="Delete step" onclick="deleteStep(${i})">🗑</button>
+        </span>
+      </div>
+      <div class="step-meta">
+        <span class="chip" onclick="openModal(${i})"><span class="ci">📄</span> ${s.groups.length} activit${s.groups.length===1?"y":"ies"} · ${fieldsCount(s)} field${fieldsCount(s)===1?"":"s"}</span>
+        <span class="chip-status live">Live</span>
+      </div>
+    </div>
+    <div class="connector"></div>`;
+  });
+  h += `<button class="add-step-btn" onclick="openModal(-1)">＋ &nbsp;Add Step</button><div class="connector"></div><span class="pill end">⚑ END</span>`;
+  $("flow").innerHTML = h;
+}
+function moveStep(i,d){ const t=steps[i]; steps[i]=steps[i+d]; steps[i+d]=t; renderFlow(); }
+function deleteStep(i){ if(confirm(`Delete step "${steps[i].name}" and its form?`)){ steps.splice(i,1); renderFlow(); toast("Step deleted"); } }
+
+/* ---------------- step modal ---------------- */
+function openModal(i){
+  editIndex = i;
+  work = i>=0 ? JSON.parse(JSON.stringify(steps[i]))
+              : { name:"", desc:"", groups:[ { title:"New activity", fields:[ {label:"", key:"group_1_field_1", type:"Text", required:false, span:"Full", options:[]} ]} ] };
+  $("modalTitle").textContent = i>=0 ? `Edit Step ${i+1}: ${work.name}` : "New Step";
+  $("mStepName").value = work.name;
+  $("mStepDesc").value = work.desc;
+  renderGroups(); renderPreview();
+  $("stepOverlay").classList.add("open");
+  $("stepOverlay").scrollTop = 0;
+}
+function closeModal(){ $("stepOverlay").classList.remove("open"); editIndex=null; work=null; }
+function saveStep(){
+  work.name = $("mStepName").value.trim() || "Untitled step";
+  work.desc = $("mStepDesc").value;
+  if(editIndex>=0){ steps[editIndex]=work; toast(`Step "${work.name}" saved — changes are live`); }
+  else { steps.push(work); toast(`Step "${work.name}" added — live immediately`); }
+  closeModal(); renderFlow();
+}
+
+function renderGroups(){
+  let h = "";
+  work.groups.forEach((g,gi)=>{
+    h += `
+    <div class="group-card">
+      <div class="group-head">
+        <span class="drag">⠿</span>
+        <input class="group-title" value="${esc(g.title)}" oninput="work.groups[${gi}].title=this.value; renderPreview();">
+        <button class="ic-btn" title="Add field" onclick="addField(${gi})">＋</button>
+        <button class="ic-btn del" title="Remove group" onclick="removeGroup(${gi})">🗑</button>
+      </div>
+      <table class="fields">
+        <thead><tr><th style="width:36%">Label</th><th style="width:20%">Type</th><th style="width:12%">Required</th><th style="width:14%">Span</th><th style="width:80px"></th></tr></thead>
+        <tbody>`;
+    g.fields.forEach((f,fi)=>{
+      const optBtn = OPTION_TYPES.includes(f.type)
+        ? `<button class="ic-btn" title="Edit options" onclick="openOptions(${gi},${fi})" style="color:var(--blue)">☰</button>` : "";
+      h += `<tr>
+        <td><input class="cell-input" value="${esc(f.label)}" placeholder="Label" oninput="work.groups[${gi}].fields[${fi}].label=this.value; renderPreview();"></td>
+        <td><select class="cell-select" onchange="setType(${gi},${fi},this.value)">${FIELD_TYPES.map(t=>`<option ${t===f.type?"selected":""}>${t}</option>`).join("")}</select></td>
+        <td style="text-align:center"><input type="checkbox" ${f.required?"checked":""} onchange="work.groups[${gi}].fields[${fi}].required=this.checked; renderPreview();"></td>
+        <td><select class="cell-select" onchange="work.groups[${gi}].fields[${fi}].span=this.value; renderPreview();"><option ${f.span==="Full"?"selected":""}>Full</option><option ${f.span==="Half"?"selected":""}>Half</option></select></td>
+        <td style="white-space:nowrap;text-align:right;">${optBtn}<button class="ic-btn del" title="Remove field" onclick="removeField(${gi},${fi})">🗑</button></td>
+      </tr>`;
+    });
+    h += `</tbody></table></div>`;
+  });
+  $("groupsWrap").innerHTML = h;
+}
+function setType(gi,fi,v){
+  const f = work.groups[gi].fields[fi];
+  f.type = v;
+  if(OPTION_TYPES.includes(v) && f.options.length===0){ f.options=[{v:"Option A",l:"Option A",d:false},{v:"Option B",l:"Option B",d:false}]; }
+  renderGroups(); renderPreview();
+}
+function addGroup(){
+  work.groups.push({ title:`New activity ${work.groups.length+1}`, fields:[ {label:"", key:`group_${work.groups.length+1}_field_1`, type:"Text", required:false, span:"Full", options:[]} ]});
+  renderGroups(); renderPreview();
+}
+function removeGroup(gi){ if(confirm(`Remove group "${work.groups[gi].title}" and its fields?`)){ work.groups.splice(gi,1); renderGroups(); renderPreview(); } }
+function addField(gi){
+  work.groups[gi].fields.push({label:"", key:`group_${gi+1}_field_${work.groups[gi].fields.length+1}`, type:"Text", required:false, span:"Full", options:[]});
+  renderGroups(); renderPreview();
+}
+function removeField(gi,fi){ work.groups[gi].fields.splice(fi,1); renderGroups(); renderPreview(); }
+
+/* ---------------- live preview ---------------- */
+function pvControl(f){
+  const ph = esc(f.label || "Untitled field");
+  switch(f.type){
+    case "Text Area": return `<textarea rows="3" placeholder="${ph}" disabled></textarea>`;
+    case "Number": case "Decimal": return `<input placeholder="${ph}" disabled> `;
+    case "Currency": return `<input placeholder="R  ${ph}" disabled>`;
+    case "Percentage": return `<input placeholder="${ph} %" disabled>`;
+    case "Date": return `<input placeholder="${ph}  📅" disabled>`;
+    case "Dropdown": { const first = f.options[0]?.l || "Select…"; return `<select disabled><option>${esc(ph)}</option></select>`; }
+    case "Radio": return f.options.length
+        ? f.options.map(o=>`<label class="pv-toggle" style="margin-right:18px;"><input type="radio" disabled> ${esc(o.l)}</label>`).join("")
+        : `<label class="pv-toggle"><input type="radio" disabled> ${ph}</label>`;
+    case "Checkbox": return `<label class="pv-toggle"><input type="checkbox" disabled> ${ph}</label>`;
+    case "Toggle": return `<span class="pv-toggle"><span class="track"></span> ${ph}</span>`;
+    case "File Upload": return `<div class="pv-file">⬆ &nbsp;${ph} — click or drag a file</div>`;
+    case "Signature": return `<div class="pv-file">✍ &nbsp;${ph} — sign here</div>`;
+    default: return `<input placeholder="${ph}" disabled>`;
+  }
+}
+function renderPreview(){
+  if(!work){ return; }
+  if(work.groups.length===0){ $("previewWrap").innerHTML = `<div class="pv-empty">No field groups yet — add one above to see the preview.</div>`; return; }
+  let h = "";
+  work.groups.forEach(g=>{
+    h += `<div class="pv-group"><h5>${esc(g.title)||"Untitled group"}</h5><div class="pv-grid">`;
+    g.fields.forEach(f=>{
+      h += `<div class="pv-field ${f.span==="Full"?"full":""}">${pvControl(f)}${f.required?`<span class="req"> *</span>`:""}</div>`;
+    });
+    h += `</div></div>`;
+  });
+  $("previewWrap").innerHTML = h;
+}
+
+/* ---------------- options sub-modal ---------------- */
+function openOptions(gi,fi){
+  optCtx = { gi, fi, options: JSON.parse(JSON.stringify(work.groups[gi].fields[fi].options)) };
+  $("optTitle").textContent = `Field Options — ${work.groups[gi].fields[fi].label || "Untitled field"}`;
+  document.querySelector('input[name=optMode][value=inline]').checked = true;
+  renderOptions();
+  $("optOverlay").classList.add("open");
+}
+function renderOptions(){
+  const mode = document.querySelector('input[name=optMode]:checked').value;
+  $("optInline").style.display = mode==="inline"?"":"none";
+  $("optList").style.display = mode==="list"?"":"none";
+  if(mode!=="inline") return;
+  $("optRows").innerHTML = optCtx.options.map((o,i)=>`
+    <tr>
+      <td><input class="cell-input" value="${esc(o.v)}" oninput="optCtx.options[${i}].v=this.value"></td>
+      <td><input class="cell-input" value="${esc(o.l)}" oninput="optCtx.options[${i}].l=this.value"></td>
+      <td style="text-align:center"><input type="checkbox" ${o.d?"checked":""} onchange="optCtx.options[${i}].d=this.checked"></td>
+      <td><button class="ic-btn del" onclick="optCtx.options.splice(${i},1);renderOptions()">🗑</button></td>
+    </tr>`).join("");
+}
+function addOption(){
+  const n = optCtx.options.length + 1;
+  optCtx.options.push({v:`Option ${String.fromCharCode(64+n)}`, l:`Option ${String.fromCharCode(64+n)}`, d:false});
+  renderOptions();
+}
+function closeOptions(apply){
+  if(apply && optCtx){ work.groups[optCtx.gi].fields[optCtx.fi].options = optCtx.options; renderPreview(); toast("Options applied"); }
+  $("optOverlay").classList.remove("open");
+  optCtx = null;
+}
+
+/* close modals on overlay click */
+$("stepOverlay").addEventListener("click", e=>{ if(e.target.id==="stepOverlay") closeModal(); });
+$("optOverlay").addEventListener("click", e=>{ if(e.target.id==="optOverlay") closeOptions(false); });
+
+renderFlow();
+</script>
+</body>
+</html>
